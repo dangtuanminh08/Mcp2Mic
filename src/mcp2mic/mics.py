@@ -184,8 +184,11 @@ def open_mic(device: str | None = None) -> Mic:
             return mic
         raise Mcp2MicError(f"No output device has {device!r} in its name. Found: {_output_names()}")
     if sys.platform == "win32":
-        if mic := find_cable("CABLE Input", "CABLE Output (VB-Audio Virtual Cable)"):
-            return mic
+        # VB-CABLE's setup names the device "CABLE Input", but Windows can also call it
+        # "Speakers (VB-Audio Virtual Cable)", so fall back to the driver's name.
+        for name in ("CABLE Input", "VB-Audio Virtual Cable"):
+            if mic := find_cable(name, "CABLE Output (VB-Audio Virtual Cable)"):
+                return mic
         raise Mcp2MicError(
             "VB-CABLE was not found. Install it from https://vb-audio.com/Cable/ (run the"
             f" setup as administrator, then reboot). Output devices found: {_output_names()}"

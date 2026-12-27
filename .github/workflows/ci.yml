@@ -40,9 +40,3 @@ jobs:
       - run: uv run pytest -v
         env:
           MCP2MIC_TEST_AUDIO: 1 # Fail, rather than skip, if there is no virtual mic.
-      - name: Debug
-        if: failure() && runner.os == 'Windows'
-        run: |
-          Get-PnpDevice -Class AudioEndpoint | Format-Table -Auto | Out-String -Width 200
-          Get-Service AudioSrv, AudioEndpointBuilder
-          uv run python -m sounddevice
