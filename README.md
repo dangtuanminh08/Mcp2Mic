@@ -74,11 +74,9 @@ Set these as environment variables.
 
 ## What works today
 
-| | Speech | Virtual mic |
-| --- | --- | --- |
-| Linux | Tested in CI | Tested in CI, by recording the mic |
-| Windows | Tested in CI | Written, and needs testing with VB-CABLE |
-| macOS | Tested in CI | Written, and needs testing with BlackHole |
+CI runs the whole path on Linux, on Windows with VB-CABLE, and on macOS with BlackHole: it asks
+the server to speak, and records the virtual mic to check that the words arrive. Nobody has
+reported on a live call yet, so [tell us how yours went](https://github.com/zaina1405/Mcp2Mic/issues).
 
 The agent can speak but not listen yet. If you need a full two-way voice runtime now, look at
 [audio-use](https://github.com/audio-use/audio-use). Mcp2Mic aims to stay the small, simple one.
