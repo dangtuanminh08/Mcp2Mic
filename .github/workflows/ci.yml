@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Set up the virtual mic (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng libportaudio2 pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
+      - name: Set up the virtual mic (Windows)
+        if: runner.os == 'Windows'
+        uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1.0.6
+      - name: Set up the virtual mic (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install blackhole-2ch
+          sudo launchctl kickstart -kp system/com.apple.audio.coreaudiod || sudo killall coreaudiod
+          sleep 5
+      - run: uv run mcp2mic doctor
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run pytest -v
+        env:
+          MCP2MIC_TEST_AUDIO: 1 # Fail, rather than skip, if there is no virtual mic.
