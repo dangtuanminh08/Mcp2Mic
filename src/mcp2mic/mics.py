@@ -90,6 +90,13 @@ def find_cable(name: str, app_device: str | None = None) -> CableMic | None:
     return CableMic(index, device["name"], app_device or device["name"])
 
 
+def _output_names() -> str:
+    import sounddevice as sd
+
+    names = {d["name"] for d in sd.query_devices() if d["max_output_channels"] > 0}
+    return ", ".join(sorted(names)) or "none"
+
+
 class PulseMic:
     """A virtual mic we create ourselves. Works on PulseAudio and PipeWire."""
 
@@ -175,13 +182,13 @@ def open_mic(device: str | None = None) -> Mic:
     if device:
         if mic := find_cable(device):
             return mic
-        raise Mcp2MicError(f"No output device has {device!r} in its name.")
+        raise Mcp2MicError(f"No output device has {device!r} in its name. Found: {_output_names()}")
     if sys.platform == "win32":
         if mic := find_cable("CABLE Input", "CABLE Output (VB-Audio Virtual Cable)"):
             return mic
         raise Mcp2MicError(
             "VB-CABLE was not found. Install it from https://vb-audio.com/Cable/ (run the"
-            " setup as administrator, then reboot)."
+            f" setup as administrator, then reboot). Output devices found: {_output_names()}"
         )
     if sys.platform == "darwin":
         if mic := find_cable("BlackHole"):

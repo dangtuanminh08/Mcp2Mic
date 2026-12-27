@@ -97,12 +97,13 @@ def test_speech_reaches_the_microphone():
 def test_stop_interrupts_speech():
     async def run():
         async with Client(SERVER) as client:
+            text = "one two three " * 15
+            speech = asyncio.create_task(client.call_tool("speak", {"text": text}))
+            await asyncio.sleep(5)  # Long enough to be past synthesis and into playback.
             began = time.monotonic()
-            speech = asyncio.create_task(client.call_tool("speak", {"text": "one two three " * 40}))
-            await asyncio.sleep(2)
             await client.call_tool("stop_speaking", {})
             return await speech, time.monotonic() - began
 
     result, seconds = asyncio.run(run())
     assert result.content[0].text == "Stopped before the end."
-    assert seconds < 5
+    assert seconds < 2
