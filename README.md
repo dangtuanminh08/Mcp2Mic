@@ -72,7 +72,7 @@ Set these as environment variables.
 | `MCP2MIC_DEVICE` | Play into another output device: any part of its name |
 | `MCP2MIC_ENGINE` | The speech engine. Only `system` exists so far |
 
-## What works today
+## What works
 
 CI runs the whole path on Linux, on Windows with VB-CABLE, and on macOS with BlackHole: it asks
 the server to speak, and records the virtual mic to check that the words arrive. Nobody has
@@ -83,8 +83,8 @@ The agent can speak but not listen yet. If you need a full two-way voice runtime
 
 ## Use it kindly
 
-- Tell the people in a call that they are hearing an AI, and get their agreement first.
-- Discord [forbids automating a normal user account](https://support.discord.com/hc/articles/115002192352).
+- Make sure people know that mcp to mic is being used .
+- Many apps forbid automating your account so use responsibly.
   Mcp2Mic only provides a microphone and never touches your account. Join the call yourself,
   and don't let an agent run the account for you.
 
