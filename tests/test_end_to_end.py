@@ -4,6 +4,7 @@ import asyncio
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
 
@@ -11,8 +12,9 @@ import numpy as np
 import pytest
 from mcp import Client, StdioServerParameters
 
+from mcp2mic.audio import Audio
 from mcp2mic.errors import Mcp2MicError
-from mcp2mic.mics import open_mic
+from mcp2mic.mics import PulseMic, open_mic
 
 SERVER = StdioServerParameters(command=sys.executable, args=["-m", "mcp2mic"], env=dict(os.environ))
 
@@ -42,12 +44,18 @@ def recording(device: str):
     if sys.platform == "linux":
         # PortAudio can't see PulseAudio sources by name, so use Pulse's own recorder.
         command = ["parec", "--device=mcp2mic", "--format=s16le", f"--rate={RATE}", "--channels=1"]
-        recorder = subprocess.Popen(command, stdout=subprocess.PIPE)
-        try:
-            yield blocks
-        finally:
-            recorder.terminate()
-            blocks.append(np.frombuffer(recorder.communicate()[0], dtype="<i2"))
+        # By default parec holds audio back in large chunks, and loses the last one when it stops.
+        command.append("--latency-msec=50")
+        # Record to a file, because a pipe that nobody reads fills up in under a second.
+        with tempfile.TemporaryFile() as file:
+            recorder = subprocess.Popen(command, stdout=file)
+            try:
+                yield blocks
+            finally:
+                recorder.terminate()
+                recorder.wait()
+                file.seek(0)
+                blocks.append(np.frombuffer(file.read(), dtype="<i2"))
     else:
         import sounddevice as sd
 
@@ -107,3 +115,44 @@ def test_stop_interrupts_speech():
     result, seconds = asyncio.run(run())
     assert result.content[0].text == "Stopped before the end."
     assert seconds < 2
+
+
+def remove_pulse_mic():
+    """Unload the virtual mic, which is what a restart of the audio server does to it."""
+    modules = PulseMic._pactl("list", "short", "modules").splitlines()
+    for module in reversed(modules):  # The source goes before the sink it depends on.
+        if PulseMic.SINK in module:
+            PulseMic._pactl("unload-module", module.split("\t")[0])
+
+
+linux_only = pytest.mark.skipif(sys.platform != "linux", reason="only Linux creates its own mic")
+
+
+@linux_only
+@needs_mic
+def test_mic_comes_back_after_the_audio_server_loses_it():
+    async def run():
+        async with Client(SERVER) as client:
+            await client.call_tool("mic_status", {})  # The server now holds an open mic.
+            remove_pulse_mic()
+            result = await client.call_tool("speak", {"text": "Can you still hear me?"})
+            with recording("Mcp2Mic") as blocks:
+                await asyncio.sleep(0.5)
+                await client.call_tool("speak", {"text": "Can you still hear me?"})
+                await asyncio.sleep(0.5)
+            return result, np.concatenate(blocks)
+
+    result, heard = asyncio.run(run())
+    assert result.content[0].text == "Spoken."
+    assert (np.abs(heard) > 1000).sum() / RATE > 0.1
+
+
+@linux_only
+@needs_mic
+def test_missing_sink_is_an_error_and_not_the_speakers(monkeypatch):
+    mic = PulseMic()
+    remove_pulse_mic()
+    monkeypatch.setattr(mic, "_create_missing", lambda: None)
+    silence = Audio(np.zeros(4800, dtype=np.int16), RATE)
+    with pytest.raises(Mcp2MicError, match="pacat failed"):
+        mic.play(silence, lambda: False)

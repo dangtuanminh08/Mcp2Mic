@@ -111,6 +111,9 @@ class PulseMic:
                     f"{tool} is not installed. On Debian or Ubuntu: sudo apt install"
                     " pulseaudio-utils"
                 )
+        self._create_missing()
+
+    def _create_missing(self) -> None:
         if not self._exists("sinks", self.SINK):
             self._pactl(
                 "load-module",
@@ -143,11 +146,15 @@ class PulseMic:
         return any(line.split("\t")[1] == name for line in lines)
 
     def play(self, audio: Audio, stopped: Callable[[], bool]) -> bool:
+        # The devices vanish if the audio server restarts while we are running.
+        self._create_missing()
         player = subprocess.Popen(
             [
                 "pacat",
                 "--playback",
                 f"--device={self.SINK}",
+                # Without this, PipeWire plays into the default output if the sink is missing.
+                "--property=node.dont-fallback=true",
                 "--format=s16le",
                 f"--rate={audio.rate}",
                 "--channels=1",
