@@ -72,13 +72,13 @@ def start(speaker, results):
 def test_say_reports_that_it_finished():
     mic = HeldMic()
     mic.release.set()
-    assert Speaker(FakeEngine(), lambda: mic, monitor=False).say("hi") is True
+    assert Speaker(FakeEngine(), lambda: mic).say("hi") is True
 
 
 def test_streaming_playback_starts_before_the_rest_is_ready():
     second_ready = threading.Event()
     mic = StreamingMic()
-    speaker = Speaker(StreamingEngine(second_ready), lambda: mic, monitor=False)
+    speaker = Speaker(StreamingEngine(second_ready), lambda: mic)
     result = []
     thread = threading.Thread(target=lambda: result.append(speaker.say("hi there")))
     thread.start()
@@ -90,30 +90,9 @@ def test_streaming_playback_starts_before_the_rest_is_ready():
     assert len(mic.chunks) == 2
 
 
-def test_monitor_playback_receives_the_same_stream():
-    second_ready = threading.Event()
-    virtual, monitor = StreamingMic(), StreamingMic()
-    speaker = Speaker(
-        StreamingEngine(second_ready),
-        lambda: virtual,
-        monitor=True,
-        open_monitor=lambda: monitor,
-    )
-    result = []
-    thread = threading.Thread(target=lambda: result.append(speaker.say("hi there")))
-    thread.start()
-    assert monitor.first.wait(2)
-    assert len(monitor.chunks) == 1
-    second_ready.set()
-    thread.join(2)
-    assert result == [True]
-    assert len(virtual.chunks) == 2
-    assert len(monitor.chunks) == 2
-
-
 def test_stop_cancels_current_and_waiting_speech_but_not_later_speech():
     mic, results = HeldMic(), []
-    speaker = Speaker(FakeEngine(), lambda: mic, monitor=False)
+    speaker = Speaker(FakeEngine(), lambda: mic)
     threads = [start(speaker, results)]
     assert mic.started.wait(2)
     threads.append(start(speaker, results))

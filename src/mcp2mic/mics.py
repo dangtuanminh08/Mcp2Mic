@@ -90,46 +90,6 @@ class CableMic:
         return True
 
 
-class DefaultMic:
-    """The operating system's default output, usually the user's headphones."""
-
-    app_device = "Default output"
-
-    def play(self, audio: Audio, stopped: Callable[[], bool]) -> bool:
-        return self.play_stream(iter([audio]), stopped)
-
-    def play_stream(
-        self, audios: Iterable[Audio], stopped: Callable[[], bool]
-    ) -> bool:
-        import sounddevice as sd
-
-        iterator = iter(audios)
-        try:
-            first = next(iterator)
-        except StopIteration:
-            return True
-        try:
-            info = sd.query_devices(None, "output")
-            channels = min(2, info["max_output_channels"])
-            is_wasapi = sd.query_hostapis(info["hostapi"])["name"] == "Windows WASAPI"
-            with sd.OutputStream(
-                device=None,
-                samplerate=first.rate,
-                channels=channels,
-                dtype="int16",
-                extra_settings=sd.WasapiSettings(auto_convert=True) if is_wasapi else None,
-            ) as stream:
-                for audio in chain((first,), iterator):
-                    for block in _blocks(audio):
-                        if stopped():
-                            stream.abort()
-                            return False
-                        stream.write(block.repeat(channels).reshape(-1, channels))
-            return True
-        except sd.PortAudioError as error:
-            raise Mcp2MicError(f"Could not play to the default output: {error}") from error
-
-
 def find_cable(name: str, app_device: str | None = None) -> CableMic | None:
     """Find an output device whose name contains `name`, preferring WASAPI on Windows."""
     import sounddevice as sd
@@ -276,8 +236,3 @@ def open_mic(device: str | None = None) -> Mic:
             return mic
         raise Mcp2MicError("BlackHole was not found. Install it with: brew install blackhole-2ch")
     return PulseMic()
-
-
-def open_default_mic() -> Mic:
-    """Open the operating system's default output for headphone monitoring."""
-    return DefaultMic()

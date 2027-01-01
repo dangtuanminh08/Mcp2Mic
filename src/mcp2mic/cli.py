@@ -6,7 +6,7 @@ import sys
 
 from .engines import create_engine
 from .errors import Mcp2MicError
-from .mics import open_default_mic, open_mic
+from .mics import open_mic
 from .speaker import Speaker
 
 
@@ -15,36 +15,19 @@ def main() -> None:
         prog="mcp2mic", description="Let AI agents speak into a virtual microphone."
     )
     commands = parser.add_subparsers(dest="command")
-    serve = commands.add_parser("serve", help="run the MCP server over stdio (the default)")
-    serve.add_argument(
-        "--monitor",
-        action=argparse.BooleanOptionalAction,
-        default=None,
-        help="play speech to the default output too (default: on)",
-    )
+    commands.add_parser("serve", help="run the MCP server over stdio (the default)")
     say = commands.add_parser("say", help="speak some text, without an agent")
     say.add_argument("text")
     say.add_argument("--voice")
-    say.add_argument(
-        "--monitor",
-        action=argparse.BooleanOptionalAction,
-        default=None,
-        help="play speech to the default output too (default: on)",
-    )
     commands.add_parser("voices", help="list the voices")
     commands.add_parser("doctor", help="check that everything is set up")
     args = parser.parse_args()
 
     try:
-        monitor = getattr(args, "monitor", None)
-        if monitor is None:
-            monitor = _env_monitor()
         speaker = Speaker(
             create_engine(os.environ.get("MCP2MIC_ENGINE", "system")),
             lambda: open_mic(os.environ.get("MCP2MIC_DEVICE")),
             os.environ.get("MCP2MIC_VOICE"),
-            monitor=monitor,
-            open_monitor=open_default_mic,
         )
         if args.command == "say":
             speaker.say(args.text, args.voice)
@@ -60,17 +43,6 @@ def main() -> None:
         sys.exit(f"mcp2mic: {error}")
     except KeyboardInterrupt:
         sys.exit(130)
-
-
-def _env_monitor() -> bool:
-    value = os.environ.get("MCP2MIC_MONITOR")
-    if value is None:
-        return True
-    if value.lower() in {"1", "true", "yes", "on"}:
-        return True
-    if value.lower() in {"0", "false", "no", "off"}:
-        return False
-    raise Mcp2MicError("MCP2MIC_MONITOR must be 1/0, true/false, yes/no, or on/off.")
 
 
 def _doctor(speaker: Speaker) -> int:
