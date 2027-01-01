@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Protocol
 
@@ -51,6 +51,29 @@ class _CommandEngine:
             source.write_text(text, encoding="utf-8")
             self._render(source, target, voice)
             return read_wav(target)
+
+    def stream_synthesize(self, text: str, voice: str | None) -> Iterator[Audio]:
+        """Render the first word first, then the rest, so playback can start early."""
+        match = re.match(
+            r"^\s*(?:[\"'“‘([{]*[^\W_]+(?:[-'’][^\W_]+)*[,.!?;:]*)",
+            text,
+            re.UNICODE,
+        )
+        if match:
+            first, rest = text[: match.end()], text[match.end() :]
+        else:
+            words = text.split(maxsplit=1)
+            first, rest = (words[0], words[1]) if len(words) > 1 else (text, "")
+        yield from self._stream_chunk(first, voice)
+        if rest:
+            yield from self._stream_chunk(rest, voice)
+
+    def _stream_chunk(self, text: str, voice: str | None) -> Iterator[Audio]:
+        with tempfile.TemporaryDirectory(prefix="mcp2mic-") as folder:
+            source, target = Path(folder, "speech.txt"), Path(folder, "speech.wav")
+            source.write_text(text, encoding="utf-8")
+            self._render(source, target, voice)
+            yield read_wav(target)
 
     def _render(self, source: Path, target: Path, voice: str | None) -> None:
         raise NotImplementedError
