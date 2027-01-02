@@ -39,10 +39,14 @@ For Claude Desktop, Cursor, and other apps that use a JSON config:
   "mcpServers": {
     "mcp2mic": {
       "command": "uvx",
-      "args": ["--from", "https://github.com/dangtuanminh08/Mcp2Mic", "mcp2mic"]
+      "args": [
+        "--no-cache",
+        "--from",
+        "git+https://github.com/dangtuanminh08/Mcp2Mic",
+        "mcp2mic"
+      ]
     }
-  }
-}
+  },
 ```
 
 Pick the microphone from the table in your call app, and ask your agent to say hello.
