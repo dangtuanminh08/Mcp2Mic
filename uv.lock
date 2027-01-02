@@ -374,6 +374,7 @@ dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pytest" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "sounddevice" },
 ]
 
@@ -388,6 +389,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=2,<3" },
     { name = "numpy", specifier = ">=2" },
     { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pywin32", marker = "sys_platform == 'win32'", specifier = ">=312" },
     { name = "sounddevice", specifier = ">=0.5" },
 ]
 

@@ -64,7 +64,6 @@ class CableMic:
         self, audios: Iterable[Audio], stopped: Callable[[], bool]
     ) -> bool:
         import sounddevice as sd
-
         iterator = iter(audios)
         try:
             first = next(iterator)
