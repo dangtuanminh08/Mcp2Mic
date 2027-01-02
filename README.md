@@ -23,13 +23,13 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and a vir
 Check that it works:
 
 ```sh
-uvx --from git+https://github.com/zaina1405/Mcp2Mic mcp2mic doctor
+uvx --from git+https://github.com/dangtuanminh08/Mcp2Mic mcp2mic doctor
 ```
 
 Then add it to your agent. For Claude Code:
 
 ```sh
-claude mcp add mcp2mic -- uvx --from git+https://github.com/zaina1405/Mcp2Mic mcp2mic
+claude mcp add mcp2mic -- uvx --from git+https://github.com/dangtuanminh08/Mcp2Mic mcp2mic
 ```
 
 For Claude Desktop, Cursor, and other apps that use a JSON config:
@@ -39,7 +39,7 @@ For Claude Desktop, Cursor, and other apps that use a JSON config:
   "mcpServers": {
     "mcp2mic": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/zaina1405/Mcp2Mic", "mcp2mic"]
+      "args": ["--from", "https://github.com/dangtuanminh08/Mcp2Mic", "mcp2mic"]
     }
   }
 }
